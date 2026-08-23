@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>באר יצחק — דפדפן רשומות</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@400;500;700;900&family=Heebo:wght@300;400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#F6F3EC; --card:#FDFCF8; --ink:#22271F; --faded:#6B7266;
+  --forest:#2F5D4A; --forest-soft:#E4EDE7;
+  --well:#2E5F78; --well-soft:#E3EDF2;
+  --madder:#9C3D2E; --madder-soft:#F4E4DF;
+  --sand:#DCD5C6; --mark:#F5E6A8; --edit:#8A6D1F;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{background:var(--paper);color:var(--ink);font-family:'Heebo',sans-serif;font-size:15px;line-height:1.55}
+.wrap{max-width:1060px;margin:0 auto;padding:0 20px 80px}
+
+header{padding:34px 0 18px;border-bottom:3px double var(--sand);margin-bottom:18px}
+.brand{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font-family:'Frank Ruhl Libre',serif;font-weight:900;font-size:34px;letter-spacing:-0.5px}
+.sub{color:var(--faded);font-size:14px}
+.stats{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.chip{background:var(--card);border:1px solid var(--sand);border-radius:3px;padding:4px 10px;font-size:13px}
+.chip b{font-family:'IBM Plex Mono',monospace;font-weight:500;color:var(--forest)}
+.chip.edited b{color:var(--edit)}
+
+.loader{border:1.5px dashed var(--sand);background:var(--card);border-radius:4px;padding:46px 24px;text-align:center;margin:26px 0;transition:border-color .15s, background .15s}
+.loader.drag{border-color:var(--forest);background:var(--forest-soft)}
+.loader h2{font-family:'Frank Ruhl Libre',serif;font-size:21px;font-weight:700;margin-bottom:6px}
+.loader p{color:var(--faded);font-size:14px;margin-bottom:16px}
+.btn{display:inline-block;background:var(--forest);color:#fff;border:none;border-radius:3px;padding:9px 22px;font-family:'Heebo',sans-serif;font-size:15px;font-weight:500;cursor:pointer}
+.btn:hover{background:#254B3C}
+.btn:focus-visible{outline:2px solid var(--well);outline-offset:2px}
+.btn.ghost{background:transparent;color:var(--forest);border:1px solid var(--forest);padding:8px 21px}
+.btn.ghost:hover{background:var(--forest-soft)}
+.btn.gold{background:var(--edit)}
+.btn.gold:hover{background:#6F5717}
+.btn.sm{padding:5px 14px;font-size:13.5px}
+
+.filters{display:none;gap:10px;flex-wrap:wrap;align-items:center;background:var(--card);border:1px solid var(--sand);border-radius:4px;padding:12px 14px;position:sticky;top:0;z-index:5;box-shadow:0 2px 8px rgba(34,39,31,.05)}
+.filters.on{display:flex}
+.filters input[type=search]{flex:1;min-width:160px;border:1px solid var(--sand);border-radius:3px;padding:7px 11px;font-family:'Heebo',sans-serif;font-size:14px;background:var(--paper)}
+.filters input[type=search]:focus{outline:2px solid var(--forest);outline-offset:-1px}
+.filters select{border:1px solid var(--sand);border-radius:3px;padding:7px 9px;font-family:'Heebo',sans-serif;font-size:14px;background:var(--paper)}
+.tog{display:inline-flex;align-items:center;gap:5px;font-size:13.5px;cursor:pointer;user-select:none;padding:5px 9px;border:1px solid var(--sand);border-radius:3px;background:var(--paper)}
+.tog input{accent-color:var(--forest)}
+.tog.hot{border-color:var(--forest);background:var(--forest-soft)}
+.count-line{color:var(--faded);font-size:13px;margin:12px 2px}
+
+.rec{background:var(--card);border:1px solid var(--sand);border-radius:4px;margin-bottom:12px;display:grid;grid-template-columns:76px 1fr;overflow:hidden}
+.rec.was-edited{border-inline-start:3px solid var(--edit)}
+.rec.header-row{grid-template-columns:1fr;background:var(--forest);color:#fff;padding:10px 18px;font-family:'Frank Ruhl Libre',serif;font-size:19px;font-weight:700;letter-spacing:.5px}
+.siman{border-inline-end:1px solid var(--sand);background:var(--paper);display:flex;flex-direction:column;align-items:center;padding:16px 6px;gap:2px}
+.siman .cv{font-family:'Frank Ruhl Libre',serif;font-size:26px;font-weight:900;color:var(--forest);line-height:1.05;text-align:center}
+.siman .pg{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--faded);margin-top:8px;text-align:center}
+.siman .anch{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--well);direction:ltr}
+.body{padding:14px 18px 14px 16px;min-width:0}
+.top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;cursor:pointer}
+.dh{font-family:'Frank Ruhl Libre',serif;font-weight:700;font-size:18px}
+.dh.empty{color:var(--faded);font-weight:400;font-style:italic;font-size:15px}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-inline-start:auto}
+.bdg{font-size:12px;border-radius:3px;padding:2px 8px;white-space:nowrap}
+.bdg.reem{background:var(--well-soft);color:var(--well);font-weight:500}
+.bdg.note{background:var(--madder-soft);color:var(--madder)}
+.bdg.conf{background:var(--forest-soft);color:var(--forest);font-family:'IBM Plex Mono',monospace}
+.bdg.flags{background:var(--mark);color:#6d5a10}
+.bdg.ok{background:var(--forest);color:#fff}
+.bdg.ed{background:var(--edit);color:#fff}
+.preview{color:var(--faded);font-size:14px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.full{display:none;margin-top:14px;border-top:1px solid var(--sand);padding-top:14px}
+.rec.open .full{display:block}
+.rec.open .preview{display:none}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:760px){.cols{grid-template-columns:1fr}.rec{grid-template-columns:56px 1fr}.siman .cv{font-size:20px}}
+.pane h4{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px}
+.pane.beer h4{color:var(--forest)}
+.pane.rashi h4{color:var(--well)}
+.pane .txt{font-family:'Frank Ruhl Libre',serif;font-size:16.5px;line-height:1.85;text-align:justify}
+.pane.beer .txt{border-inline-start:3px solid var(--forest);padding-inline-start:12px}
+.pane.rashi .txt{border-inline-start:3px solid var(--well);padding-inline-start:12px}
+.pane .none{color:var(--faded);font-style:italic;font-size:14px}
+mark{background:var(--mark);padding:0 2px;border-radius:2px}
+mark.reemhit{background:var(--well-soft);color:var(--well);font-weight:700}
+.meta{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;padding-top:10px;border-top:1px dashed var(--sand);font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--faded);align-items:center}
+.meta .warn{color:var(--madder)}
+.extra{margin-top:10px;font-size:13px}
+.extra summary{cursor:pointer;color:var(--faded)}
+.extra table{margin-top:6px;border-collapse:collapse;width:100%}
+.extra td{border:1px solid var(--sand);padding:4px 8px;font-size:12.5px;vertical-align:top}
+.extra td:first-child{font-family:'IBM Plex Mono',monospace;background:var(--paper);width:130px}
+.approve{margin-inline-start:auto;font-size:12.5px;color:var(--faded);display:inline-flex;gap:5px;align-items:center;cursor:pointer}
+.approve input{accent-color:var(--forest)}
+.empty-state{text-align:center;color:var(--faded);padding:40px 0;display:none}
+
+/* edit mode */
+.editbox{display:none;margin-top:8px}
+.rec.editing .editbox{display:block}
+.rec.editing .viewbox{display:none}
+.editbox label{display:block;font-size:12px;font-weight:700;color:var(--edit);margin:10px 0 4px}
+.editbox input[type=text]{width:100%;border:1px solid var(--edit);border-radius:3px;padding:7px 10px;font-family:'Frank Ruhl Libre',serif;font-size:16px;background:#FFFDF5}
+.editbox .cvrow{display:flex;gap:10px}
+.editbox .cvrow div{flex:0 0 90px}
+.editbox textarea{width:100%;min-height:180px;border:1px solid var(--edit);border-radius:3px;padding:10px 12px;font-family:'Frank Ruhl Libre',serif;font-size:16.5px;line-height:1.8;background:#FFFDF5;resize:vertical}
+.editbox .actions{display:flex;gap:8px;margin-top:12px}
+.hint{font-size:12px;color:var(--faded);margin-top:4px}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <h1>באר יצחק</h1>
+    <span class="sub">דפדפן רשומות · פירוש על פירוש רש"י · ר' יצחק יעקב הורוויץ מיערוסלב</span>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="loader" id="loader">
+  <h2>טעינת קובץ רשומות</h2>
+  <p>בחר או גרור לכאן קובץ JSON שנוצר מצינור הדיגיטציה. הנתונים נשארים במכשיר שלך.</p>
+  <button class="btn" onclick="document.getElementById('file').click()">בחירת קובץ</button>
+  <input type="file" id="file" accept=".json,application/json" hidden>
+</div>
+
+<div class="filters" id="filters">
+  <input type="search" id="q" placeholder='חיפוש בטקסט, בד"ה או ברש"י…' aria-label="חיפוש">
+  <select id="fSeder" aria-label="סינון לפי סדר"></select>
+  <select id="fChapter" aria-label="סינון לפי פרק"></select>
+  <label class="tog" id="tReem"><input type="checkbox"> רא"ם</label>
+  <label class="tog" id="tNote"><input type="checkbox"> הערות</label>
+  <label class="tog" id="tFlag"><input type="checkbox"> חשודות</label>
+  <label class="tog" id="tEd"><input type="checkbox"> נערכו</label>
+  <button class="btn gold sm" id="exportBtn" title="מוריד JSON עם כל התיקונים שנשמרו" style="display:none">הורדת JSON מעודכן</button>
+  <button class="btn ghost sm" onclick="document.getElementById('file').click()">קובץ אחר</button>
+</div>
+<div class="count-line" id="countLine"></div>
+<div id="list"></div>
+<div class="empty-state" id="emptyState">אין רשומות שתואמות את הסינון הנוכחי.</div>
+</div>
+
+<script>
+const CAN_EDIT = new URLSearchParams(location.search).has('edit');
+const KNOWN = new Set(['type','seder','chapter','verse','dibbur_hamatchil','text','page','column','flagged','note','reem_muzkar','reem_count','reem_forms','rashi_text','rashi_match','record_id','edited']);
+let DATA = [], approvals = {}, edits = {};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+/* stable record id: kept in the file after first export, so edits/approvals survive round-trips */
+function djb2(s){ let h = 5381; for(let i=0;i<s.length;i++){ h = ((h<<5)+h+s.charCodeAt(i))>>>0; } return h.toString(36); }
+function ensureId(r){
+  if(!r.record_id){
+    r.record_id = 'r' + djb2([r.seder,r.chapter,r.verse,r.page,r.column,(r.dibbur_hamatchil||''),(r.text||'').slice(0,60)].join('|'));
+  }
+  return r.record_id;
+}
+
+/* ---------- persistence ---------- */
+const store = {
+  async get(k){
+    try{ if(window.storage){ const r = await window.storage.get(k); return r ? r.value : null; } }catch(e){}
+    try{ return localStorage.getItem(k); }catch(e){ return null; }
+  },
+  async set(k, v){
+    try{ if(window.storage){ await window.storage.set(k, v); return; } }catch(e){}
+    try{ localStorage.setItem(k, v); }catch(e){}
+  }
+};
+async function loadStores(){
+  try{ const a = await store.get('beer-approvals'); if(a) approvals = JSON.parse(a); }catch(e){}
+  try{ const e2 = await store.get('beer-edits'); if(e2) edits = JSON.parse(e2); }catch(e){}
+}
+async function saveApprovals(){ await store.set('beer-approvals', JSON.stringify(approvals)); }
+async function saveEdits(){ await store.set('beer-edits', JSON.stringify(edits)); }
+
+/* ---------- file loading ---------- */
+$('file').addEventListener('change', e => { if(e.target.files[0]) readFile(e.target.files[0]); });
+const loader = $('loader');
+['dragover','dragenter'].forEach(ev => loader.addEventListener(ev, e => {e.preventDefault(); loader.classList.add('drag');}));
+['dragleave','drop'].forEach(ev => loader.addEventListener(ev, e => {e.preventDefault(); loader.classList.remove('drag');}));
+loader.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if(f) readFile(f); });
+
+function applyEdit(r){
+  const ed = edits[r.record_id];
+  if(!ed) return;
+  Object.assign(r, ed.fields);
+  r.edited = true;
+  refreshDerived(r);
+}
+function refreshDerived(r){
+  // flagged words no longer present in the text are considered resolved
+  if(Array.isArray(r.flagged)) r.flagged = r.flagged.filter(w => (' '+r.text+' ').includes(' '+w+' '));
+  if(Array.isArray(r.reem_forms)) r.reem_forms = r.reem_forms.filter(w => (' '+r.text+' ').includes(' '+w+' '));
+}
+
+function readFile(f){
+  const rd = new FileReader();
+  rd.onload = () => {
+    try{
+      const d = JSON.parse(rd.result);
+      DATA = Array.isArray(d) ? d : (d.records || []);
+      DATA.forEach(r => { if(r.type === 'record'){ ensureId(r); applyEdit(r); } });
+      loader.style.display = 'none';
+      $('filters').classList.add('on');
+      buildFilters(); render();
+    }catch(err){ alert('הקובץ אינו JSON תקין: ' + err.message); }
+  };
+  rd.readAsText(f, 'utf-8');
+}
+
+/* ---------- export ---------- */
+$('exportBtn').addEventListener('click', () => {
+  const out = JSON.stringify(DATA, null, 1);
+  const blob = new Blob([out], {type: 'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'beer_yitzchak_records_edited.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+});
+
+/* ---------- filters ---------- */
+function buildFilters(){
+  const recs = DATA.filter(r => r.type === 'record');
+  const seders = [...new Set(recs.map(r => r.seder).filter(Boolean))];
+  $('fSeder').innerHTML = '<option value="">כל הסדרים</option>' + seders.map(s => `<option>${esc(s)}</option>`).join('');
+  const chaps = [...new Set(recs.map(r => r.chapter).filter(Boolean))];
+  $('fChapter').innerHTML = '<option value="">כל הפרקים</option>' + chaps.map(c => `<option>${esc(c)}</option>`).join('');
+}
+['q','fSeder','fChapter'].forEach(id => $(id).addEventListener('input', render));
+['tReem','tNote','tFlag','tEd'].forEach(id => {
+  $(id).querySelector('input').addEventListener('change', () => { $(id).classList.toggle('hot', $(id).querySelector('input').checked); render(); });
+});
+
+function passes(r){
+  const q = $('q').value.trim();
+  if(q){
+    const hay = [r.text, r.dibbur_hamatchil, r.rashi_text, r.note].filter(Boolean).join(' ');
+    if(!hay.includes(q)) return false;
+  }
+  if($('fSeder').value && r.seder !== $('fSeder').value) return false;
+  if($('fChapter').value && r.chapter !== $('fChapter').value) return false;
+  if($('tReem').querySelector('input').checked && !r.reem_muzkar) return false;
+  if($('tNote').querySelector('input').checked && !r.note) return false;
+  if($('tFlag').querySelector('input').checked && !(r.flagged && r.flagged.length)) return false;
+  if($('tEd').querySelector('input').checked && !r.edited) return false;
+  return true;
+}
+
+/* ---------- rendering ---------- */
+function markText(r){
+  let t = esc(r.text || '');
+  (r.flagged || []).forEach(w => {
+    const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    t = t.replace(new RegExp('(^|\\s)(' + e + ')(?=\\s|$)', 'g'), '$1<mark>$2</mark>');
+  });
+  (r.reem_forms || []).forEach(w => {
+    const e = esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    t = t.replace(new RegExp('(^|\\s)(' + e + ')(?=\\s|$)', 'g'), '$1<mark class="reemhit">$2</mark>');
+  });
+  return t;
+}
+
+function rashiPane(r){
+  if(r.rashi_text) return `<div class="txt">${esc(r.rashi_text)}</div>`;
+  if(!r.dibbur_hamatchil) return `<div class="none">אין ד"ה</div>`;
+  return `<div class="none">לא נמצאה התאמה במסד רש"י — בדוק את נוסח הד"ה</div>`;
+}
+
+function extraFields(r){
+  const rows = Object.entries(r).filter(([k]) => !KNOWN.has(k) && !k.startsWith('_'));
+  if(!rows.length) return '';
+  return `<details class="extra"><summary>שדות נוספים (${rows.length})</summary><table>` +
+    rows.map(([k,v]) => `<tr><td>${esc(k)}</td><td>${esc(typeof v === 'object' ? JSON.stringify(v) : v)}</td></tr>`).join('') +
+    `</table></details>`;
+}
+
+function render(){
+  const list = $('list'); list.innerHTML = '';
+  let shown = 0;
+  DATA.forEach((r, idx) => {
+    if(r.type === 'seder_header'){
+      const el = document.createElement('div');
+      el.className = 'rec header-row';
+      el.textContent = 'סדר ' + r.seder + '  ·  עמוד ' + r.page;
+      list.appendChild(el);
+      return;
+    }
+    if(r.type !== 'record' || !passes(r)) return;
+    shown++;
+    const key = r.record_id;
+    const anch = r.rashi_match ? `${r.rashi_match.chapter}:${r.rashi_match.verse}` : '';
+    const el = document.createElement('article');
+    el.className = 'rec' + (r.edited ? ' was-edited' : '');
+    el.innerHTML = `
+      <div class="siman">
+        <div class="cv">${esc(r.chapter||'?')}<br>${esc(r.verse||'?')}</div>
+        ${anch ? `<div class="anch" title="עוגן ממסד רש״י">⚓ ${anch}</div>` : ''}
+        <div class="pg">עמ' ${esc(r.page)}<br>${r.column === 'right' ? 'ימין' : 'שמאל'}</div>
+      </div>
+      <div class="body">
+        <div class="top">
+          <span class="dh ${r.dibbur_hamatchil ? '' : 'empty'}">${r.dibbur_hamatchil ? esc(r.dibbur_hamatchil) : 'אין ד"ה'}</span>
+          <span class="badges">
+            ${r.edited ? `<span class="bdg ed">נערך</span>` : ''}
+            ${r.reem_muzkar ? `<span class="bdg reem">רא"ם ×${r.reem_count}</span>` : ''}
+            ${r.rashi_match ? `<span class="bdg conf">conf ${r.rashi_match.confidence}</span>` : ''}
+            ${r.flagged && r.flagged.length ? `<span class="bdg flags">${r.flagged.length} חשודות</span>` : ''}
+            ${r.note ? `<span class="bdg note">הערה</span>` : ''}
+            ${approvals[key] ? `<span class="bdg ok">אושר</span>` : ''}
+          </span>
+        </div>
+        <div class="preview">${esc((r.text||'').slice(0,140))}…</div>
+        <div class="full">
+          <div class="viewbox">
+            <div class="cols">
+              <div class="pane beer"><h4>באר יצחק</h4><div class="txt">${markText(r)}</div></div>
+              <div class="pane rashi"><h4>רש"י ${r.rashi_match ? '· ' + esc(r.rashi_match.openingPhrase) : ''}</h4>${rashiPane(r)}</div>
+            </div>
+          </div>
+          <div class="editbox">
+            <div class="cvrow">
+              <div><label>פרק</label><input type="text" class="e-ch" value="${esc(r.chapter||'')}"></div>
+              <div><label>פסוק</label><input type="text" class="e-v" value="${esc(r.verse||'')}"></div>
+            </div>
+            <label>דיבור המתחיל</label>
+            <input type="text" class="e-dh" value="${esc(r.dibbur_hamatchil||'')}" placeholder="ריק = אין ד&quot;ה">
+            <label>טקסט באר יצחק</label>
+            <textarea class="e-txt">${esc(r.text||'')}</textarea>
+            <div class="hint">מילה חשודה שתוקן — הסימון הצהוב שלה יוסר אוטומטית בשמירה.</div>
+            <div class="actions">
+              <button class="btn gold sm act-save">שמירת תיקונים</button>
+              <button class="btn ghost sm act-cancel">ביטול</button>
+            </div>
+          </div>
+          ${r.note ? `<div class="meta"><span class="warn">⚠ ${esc(r.note)}</span></div>` : ''}
+          <div class="meta">
+            <span>id: ${esc(key)}</span><span>עמ' ${esc(r.page)}</span><span>${r.column === 'right' ? 'ימין' : 'שמאל'}</span>
+            ${r.reem_forms && r.reem_forms.length ? `<span>רא"ם: ${r.reem_forms.map(esc).join(' · ')}</span>` : ''}
+            ${CAN_EDIT ? `<button class="btn ghost sm act-edit">עריכה</button>
+            <label class="approve"><input type="checkbox" ${approvals[key] ? 'checked' : ''}> נבדקה ואושרה</label>` : ''}
+          </div>
+          ${extraFields(r)}
+        </div>
+      </div>`;
+    el.querySelector('.top').addEventListener('click', e => { if(!e.target.closest('input,button,label')) el.classList.toggle('open'); });
+    el.querySelector('.preview').addEventListener('click', () => el.classList.add('open'));
+    if(CAN_EDIT) el.querySelector('.act-edit').addEventListener('click', () => el.classList.add('editing'));
+    if(CAN_EDIT) el.querySelector('.act-cancel').addEventListener('click', () => el.classList.remove('editing'));
+    if(CAN_EDIT) el.querySelector('.act-save').addEventListener('click', () => {
+      const fields = {
+        chapter: el.querySelector('.e-ch').value.trim(),
+        verse: el.querySelector('.e-v').value.trim(),
+        dibbur_hamatchil: el.querySelector('.e-dh').value.trim(),
+        text: el.querySelector('.e-txt').value.trim(),
+      };
+      Object.assign(r, fields);
+      r.edited = true;
+      refreshDerived(r);
+      edits[key] = { fields, ts: Date.now() };
+      saveEdits();
+      render();
+    });
+    if(CAN_EDIT && el.querySelector('.approve input')) el.querySelector('.approve input').addEventListener('change', ev => {
+      if(ev.target.checked) approvals[key] = true; else delete approvals[key];
+      saveApprovals(); render();
+    });
+    list.appendChild(el);
+  });
+  $('emptyState').style.display = shown ? 'none' : 'block';
+  $('countLine').textContent = DATA.length ? `מוצגות ${shown} רשומות` : '';
+  stats();
+}
+
+function stats(){
+  const recs = DATA.filter(r => r.type === 'record');
+  if(!recs.length){ $('stats').innerHTML = ''; return; }
+  const reemRecs = recs.filter(r => r.reem_muzkar).length;
+  const reemTotal = recs.reduce((a,r) => a + (r.reem_count||0), 0);
+  const dh = recs.filter(r => r.dibbur_hamatchil).length;
+  const matched = recs.filter(r => r.rashi_match).length;
+  const noted = recs.filter(r => r.note).length;
+  const edited = recs.filter(r => r.edited).length;
+  const approved = recs.filter(r => approvals[r.record_id]).length;
+  $('stats').innerHTML = `
+    <span class="chip">רשומות <b>${recs.length}</b></span>
+    <span class="chip">עם ד"ה <b>${dh}</b></span>
+    <span class="chip">הותאמו לרש"י <b>${matched}</b></span>
+    <span class="chip">מזכירות רא"ם <b>${reemRecs}</b> (${reemTotal})</span>
+    <span class="chip">להכרעה <b>${noted}</b></span>
+    <span class="chip edited">נערכו <b>${edited}</b></span>
+    <span class="chip">אושרו <b>${approved}</b></span>`;
+}
+
+if(CAN_EDIT) document.getElementById('exportBtn').style.display = '';
+loadStores().then(async () => {
+  try{
+    const resp = await fetch('data.json', {cache: 'no-store'});
+    if(resp.ok){
+      const d = await resp.json();
+      DATA = Array.isArray(d) ? d : (d.records || []);
+      DATA.forEach(r => { if(r.type === 'record'){ ensureId(r); applyEdit(r); } });
+      loader.style.display = 'none';
+      document.getElementById('filters').classList.add('on');
+      buildFilters(); render();
+    }
+  }catch(e){ /* no data.json — file picker stays available */ }
+});
+</script>
+</body>
+</html>
